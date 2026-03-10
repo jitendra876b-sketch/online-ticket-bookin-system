@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Booking Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+            font-family:'Segoe UI',sans-serif;
+        }
+
+        body{
+            display:flex;
+            background:#f4f6f9;
+        }
+
+        /* Sidebar */
+        .sidebar{
+            width:250px;
+            background:#1e1e2f;
+            color:white;
+            height:100vh;
+            padding:20px;
+        }
+
+        .sidebar h2{
+            margin-bottom:30px;
+        }
+
+        .sidebar button{
+            width:100%;
+            padding:10px;
+            margin:10px 0;
+            border:none;
+            border-radius:8px;
+            background:#667eea;
+            color:white;
+            cursor:pointer;
+        }
+
+        .sidebar button:hover{
+            background:#5563c1;
+        }
+
+        /* Main Content */
+        .main{
+            flex:1;
+            padding:30px;
+        }
+
+        .topbar{
+            display:flex;
+            justify-content:space-between;
+            margin-bottom:20px;
+        }
+
+        .topbar h2{
+            color:#333;
+        }
+
+        .logout{
+            background:#dc3545;
+            padding:8px 15px;
+            border:none;
+            border-radius:6px;
+            color:white;
+            cursor:pointer;
+        }
+
+        .logout:hover{
+            background:#b02a37;
+        }
+
+        /* Event Cards */
+        .events{
+            display:grid;
+            grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+            gap:20px;
+        }
+
+        .card{
+            background:white;
+            padding:20px;
+            border-radius:15px;
+            box-shadow:0 5px 20px rgba(0,0,0,0.1);
+            transition:0.3s;
+        }
+
+        .card:hover{
+            transform:translateY(-5px);
+        }
+
+        .card h3{
+            margin-bottom:10px;
+        }
+
+        .card input{
+            width:100%;
+            padding:8px;
+            margin-top:10px;
+            border-radius:6px;
+            border:1px solid #ccc;
+        }
+
+        .card button{
+            width:100%;
+            padding:8px;
+            margin-top:10px;
+            border:none;
+            border-radius:6px;
+            background:#28a745;
+            color:white;
+            cursor:pointer;
+        }
+
+        .card button:hover{
+            background:#218838;
+        }
+
+        /* Booking List */
+        .booking-list{
+            margin-top:20px;
+            background:white;
+            padding:20px;
+            border-radius:15px;
+            box-shadow:0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .booking-item{
+            padding:10px;
+            border-bottom:1px solid #ddd;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>🎟 Ticket App</h2>
+    <button onclick="loadEvents()">View Events</button>
+    <button onclick="myBookings()">My Bookings</button>
+</div>
+
+<div class="main">
+
+    <div class="topbar">
+        <h2>Dashboard</h2>
+        <button class="logout" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="events" id="events"></div>
+
+    <div class="booking-list" id="bookings"></div>
+
+</div>
+
+<script>
+
+let token = localStorage.getItem("token");
+
+if(!token){
+    window.location.href="/";
+}
+
+function logout(){
+    localStorage.removeItem("token");
+    window.location.href="/login-page";
+}
+
+async function loadEvents(){
+    const res = await fetch("http://127.0.0.1:5000/events");
+    const data = await res.json();
+
+    let html="";
+    data.forEach(event=>{
+        html+=`
+        <div class="card">
+            <h3>${event.title}</h3>
+            <p>Date: ${event.date}</p>
+            <p>Available Seats: ${event.available_seats}</p>
+            <input type="number" id="seat-${event.id}" placeholder="Seats">
+            <button onclick="bookTicket(${event.id})">Book Now</button>
+        </div>
+        `;
+    });
+
+    document.getElementById("events").innerHTML=html;
+    document.getElementById("bookings").innerHTML="";
+}
+
+async function bookTicket(id){
+    const seats=document.getElementById(`seat-${id}`).value;
+
+    const res=await fetch(`http://127.0.0.1:5000/book/${id}`,{
+        method:"POST",
+        headers:{
+            "Content-Type":"application/json",
+            "Authorization":"Bearer "+token
+        },
+        body:JSON.stringify({seats:parseInt(seats)})
+    });
+
+    const data=await res.json();
+    alert(data.message);
+    loadEvents();
+}
+
+async function myBookings(){
+    const res = await fetch("http://127.0.0.1:5000/my-bookings",{
+        headers:{
+            "Authorization":"Bearer "+token
+        }
+    });
+
+    const data = await res.json();
+
+    let html="<h3>🎟 My Tickets</h3>";
+
+    data.forEach(b=>{
+        html+=`
+        <div class="booking-item">
+            <p><strong>Ticket ID:</strong> ${b.booking_id}</p>
+            <p><strong>Event:</strong> ${b.event_title}</p>
+            <p><strong>Date:</strong> ${b.event_date}</p>
+            <p><strong>Seats:</strong> ${b.total_seats_booked}</p>
+            <p><strong>Booked On:</strong> ${b.booking_time}</p>
+            <hr>
+        </div>
+        `;
+    });
+
+    document.getElementById("bookings").innerHTML=html;
+    document.getElementById("events").innerHTML="";
+}
+
+
+loadEvents();
+
+</script>
+
+</body>
+</html>
